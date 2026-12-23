@@ -1,33 +1,95 @@
-# 贡献指南 Contributing
+# Contributing / 贡献指南
 
-感谢关注。这是一个实验室工具（SDR LTE 小区 + SIM 工具），评审重点：无 shell 注入、标准 API 契约（`code`/HTTP 状态语义）、代码与文档同步更新、测试通过。
-Thanks for stopping by. This is a lab tool (SDR LTE cell + SIM tooling), so reviews focus on: no shell injection, standard API contracts (`code`/HTTP status semantics), docs updated alongside code, and tests passing.
+Thanks for helping improve `lte-system`, a laboratory LTE cell + SIM tool. This
+project is stateless and API-contract driven: correctness, explicit failure
+semantics and evidence-based RF validation matter most. 感谢参与改进。本项目无状态、
+以接口契约与可复现证据为核心。
 
-## 工作流 Workflow
+## Before you start / 开始前
 
-1. Fork，从 `master` 建分支：`folk/<your-name>-<topic>`（短命分支，一个 PR）。 / Fork, branch from `master`: `folk/<your-name>-<topic>` (short-lived, one PR).
-2. 本地检查（Windows 或 Linux）： / Local checks (Windows or Linux):
-   ```bash
-   go test ./...
-   go vet ./...
-   GOOS=linux GOARCH=amd64 go build -o /tmp/lte-system ./cmd/server
-   ```
-3. 推送并向 `master` 提 PR，写明：改了什么、更新了哪些 API/文档；涉及射频/写卡行为变化必须附服务器验证日志（`docker logs` + `curl` 输出）。无验证日志的影响射频的 PR 不会合入。 / Push, open a PR against `master` with: what changed, which API/docs updated, and — for RF/SIM behavior changes — server validation logs (`docker logs` + `curl` output). RF-affecting PRs without validation logs will not be merged.
-4. 一个 PR 只做一件事。合并时 squash。 / One concern per PR. Squash on merge.
+- Read [AGENTS.md](AGENTS.md), [docs/RULES.md](docs/RULES.md),
+  [docs/API.md](docs/API.md) and [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+- Only use owned test SIMs/terminals and authorized frequencies, with shielding
+  where required. Development machines edit, run Go/Python tests and manage
+  Git; they do not build/run Docker, run resident services or emit RF.
+- Never commit real Ki/OPc, IMSIs, tokens, subscriber CSVs, logs, captures,
+  private host addresses or `.env*` files.
 
-## 规则 Rules
+## Workflow / 工作流
 
-- **API 契约 API contract**：3.0 仅提供标准 `/api/v1`；破坏性变更须升级大版本并记录迁移。 / Version 3.0 exposes only standard `/api/v1`; breaking changes require a major version and migration notes.
-- **文档即代码 Docs are code**：[`docs/API.md`](docs/API.md)（与 `server.go` 逐字节一致）及相关的 `QUICKSTART`/`SIM`/`SDR`/`RULES` 章节必须在同一 PR 内修改。 / **Docs are code**: [`docs/API.md`](docs/API.md) (byte-exact with `server.go`), plus the relevant `QUICKSTART`/`SIM`/`SDR`/`RULES` section, must change in the same PR.
-- **无密钥 No secrets**：只用测试密钥。真实 Ki/OPc、密码、token 永不入库。 / **No secrets**: test keys only. Real Ki/OPc, passwords, tokens never enter git.
-- **无运行产物 No runtime artifacts**：`*.log`/`*.pcap`/`bin`/crash 永不入库；代表性样本放到 [`docs/samples/`](docs/samples)。 / **No runtime artifacts**: `*.log`/`*.pcap`/`bin/`/crashes never enter git; representative samples go to [`docs/samples/`](docs/samples).
-- **提交信息 Commit messages**：提交信息双语格式 `<scope>: <中文> / <English>`，如 `api: 修复 getfile 缺 id / fix getfile missing id`、`docs: 补全 API 参考 / expand API reference`、`deploy: 升级 srsRAN 到 release_24_xx / bump srsRAN to release_24_xx`。 / **Commit messages** are bilingual `<scope>: <中文> / <English>`, e.g. `api: 修复 getfile 缺 id / fix getfile missing id`, `docs: 补全 API 参考 / expand API reference`, `deploy: 升级 srsRAN 到 release_24_xx / bump srsRAN to release_24_xx`.
-- Go 风格：动过的文件 `gofmt` 干净；标准库优先，不经讨论不加新依赖。 / Go style: `gofmt` clean for files you touch; stdlib-first, no new dependencies without discussion.
+1. Branch from `master` (`folk/<topic>` is fine); one concern per pull request.
+2. Make the smallest correct change; prefer the standard library and existing
+   patterns; no new dependencies without justification.
+3. Keep code, tests and docs in lockstep / 代码、测试与文档同步：
+   - API or schema change: update `internal/api`, `docs/API.md`,
+     `docs/api/openapi.yaml`, both `postman/` collections, `docs/USAGE.md` when
+     behavior is user-visible, and contract tests.
+   - Config/env/Compose change: update `configs/app.yaml.example`,
+     `deploy/docker/*.yml`, `docs/CONFIGURATION.md`, `docs/DEPLOY.md`,
+     `deploy/docker/README.md` and relevant startup validation tests.
+   - Console change: keep assets under `internal/webui/static` embedded with
+     `go:embed` (no Node/nginx runtime); update `docs/WEB_UI.md` / `docs/USAGE.md`
+     for route, token or gateway-visible behavior.
+   - Radio, SIM, subscriber or diagnostic change: update `docs/RULES.md`,
+     `docs/SIM.md`, `docs/SDR.md`, `docs/TROUBLESHOOTING.md` as applicable.
+4. Remove obsolete paths, compatibility shims and stale docs instead of keeping
+   both old and new behavior. 2.1 exposes only standard `/api/v1`; root routes
+   and singleton `/api/v1/ue` stay removed.
 
-## 上报缺陷 Reporting Bugs
+## Checks / 检查
 
-用 issue 模板（`.github/ISSUE_TEMPLATE/`）：附版本（`VERSION` + `git log --oneline -3`）、`GET /api/v1/cell` + `GET /api/v1/profile` 输出、相关容器日志、SDR 型号、用过的频段/参数。真实密钥一律脱敏。
-Use the issue templates (`.github/ISSUE_TEMPLATE/`): include version (`VERSION` + `git log --oneline -3`), `GET /api/v1/cell` + `GET /api/v1/profile` output, relevant container logs, SDR model, and band/params used. Redact any real keys.
+Development machines (no Docker/RF) / 开发机（不运行 Docker/射频）：
 
----
-**导航 Navigation:** [README](README.md) · [AGENTS](AGENTS.md) · [SECURITY](SECURITY.md)
+```bash
+gofmt -l .
+go vet ./...
+go test ./...
+python -m unittest discover -s scripts/tests -v
+# Optional race check when the toolchain supports it / 可选：
+go test -race ./...
+$env:GOOS="linux"; $env:GOARCH="amd64"
+go build -o bin/lte-system-linux-amd64 ./cmd/server
+Remove-Item Env:\GOOS; Remove-Item Env:\GOARCH
+```
+
+Optional JS/Postman checks / 可选检查：
+
+```bash
+python scripts/tests/test_postman_contract.py
+python scripts/tests/test_webui_frontend.py
+```
+
+SDR server only / 仅在 SDR 服务器执行：
+
+- Full Docker image builds (`deploy/docker/Dockerfile`, pinned srsRAN + CTests),
+  `Dockerfile.web-upgrade` only on a confirmed identical 2.1 core.
+- Read-only smoke: `BASE=http://127.0.0.1:8081 bash scripts/smoke.sh`.
+- Real RF, SIM-reader, subscriber and handset acceptance. PRs affecting RF, SIM
+  or network policy must attach sanitized server/handset evidence (image
+  digest/revision, commands, observed outcomes); no evidence means no merge for
+  RF-affecting changes.
+  影响射频、写卡或网络策略的 PR 必须附脱敏真机/服务器证据。
+
+Automated tests, CTests and API smoke do not prove handset registration,
+Internet access, throughput, RF stability or restricted-APN handset behavior.
+本地测试或 smoke 不能替代真机验收。
+
+## Commits and PRs / 提交与 PR
+
+- Bilingual subject `<scope>: <what> / <中文说明>` (e.g.
+  `docs: add usage guide / 补全使用说明`); one logical change per commit.
+- PR description: problem, change, docs/API updated, commands run and results,
+  RF/acceptance boundaries, linked issues. 说明改动、同步文档、执行结果与验收边界。
+- Do not bump `VERSION` or publish images in a normal PR; see
+  [docs/RELEASING.md](docs/RELEASING.md). Version tags trigger the publication
+  workflow; ordinary branch pushes only test.
+
+## Reporting bugs / 缺陷报告
+
+Include version/revision, image digest/reference, exact Compose files, redacted
+`GET /cell`, `/profile`, `/ues` and `/diagnostics/connectivity` outputs, relevant
+logs, SDR hardware and parameters used. Never include real keys, full
+`user_db.csv` or raw captures. 报告需脱敏并附可复现信息。
+
+Security issues go through [SECURITY.md](SECURITY.md), not public issues.
+安全问题走私有渠道。

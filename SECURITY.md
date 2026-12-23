@@ -1,27 +1,51 @@
-# 安全政策 Security Policy
+# Security policy / 安全政策
 
-安全政策。
-Security policy.
+## Supported versions / 支持版本
 
-## 支持的版本 Supported Versions
+Security fixes apply to the current `2.1` release line (`ltesystem-dep:2.1` /
+the published Docker Hub `2.1` image). The archived `1.x` Python line is
+end-of-life and unsupported. 仅当前 2.1 发布线与 2.1 镜像接收安全修复；1.x 已终止。
 
-仅最新的 `master`（以及 `ltesystem-dep:2.x` 镜像线）接收安全修复。`1.x` 线已终止支持。
-Only the latest `master` (and the `ltesystem-dep:2.x` image line) receives security fixes. The `1.x` line is end-of-life.
+## Reporting a vulnerability / 报告漏洞
 
-## 报告漏洞 Reporting a Vulnerability
+Use GitHub **private security advisory** on `addxemmm/lte-system`
+(Security → Advisories), or contact the maintainer privately. Do not open a
+public issue for suspected vulnerabilities and never publish live tokens, SIM
+keys, subscriber databases, captures or host addresses. Include affected
+version/revision (`VERSION` + `git log --oneline -3`), exact Compose files,
+image digest if known, minimal synthetic reproduction and request IDs.
+请走私密渠道，不公开漏洞细节或真实数据。
 
-报告漏洞。
-Reporting a vulnerability.
+If a secret leaked, rotate it first (new token, new test SIM keys), preserve a
+private incident record, then remove it from current files **and** Git history.
+A later commit does not invalidate an exposed secret. 先轮换密钥并保留私下记录。
 
-在 GitHub 上开 **private security advisory**（Security 选项卡 → Advisories），或直接联系维护者。漏洞不要开公开 issue。我们目标 7 天内确认。
-Open a **private security advisory** on GitHub (Security tab → Advisories), or contact the maintainer directly. Do not open public issues for vulnerabilities. We aim to acknowledge within 7 days.
+## Threat model / 威胁模型
 
-## 已知威胁模型 Known Threat Model
+| Topic / 主题 | Reality / 说明 |
+|---|---|
+| Authentication / 鉴权 | Optional shared static bearer token. YAML `api_token` empty means **anonymous** access; non-empty `LTE_API_TOKEN` overrides YAML; an empty environment value does not clear a file token. Clear both sources to disable auth. Restart after changes. / 可选静态令牌；空值即匿名，空环境值不清除文件令牌 |
+| Scope of token / 令牌范围 | Protects every route and method, including health, downloads, uploads and unknown paths; only one Authorization header is accepted; query/cookie/body tokens are ignored. Returns 401/40101 with `WWW-Authenticate: Bearer`. / 保护全部路由，只接受单个 Authorization 头 |
+| Console gateway / 控制台网关 | Same-origin `/api/v1` permits only management reads and `GET/POST/DELETE /cell`; mutations require `X-LTE-UI: 1` and same-origin. It never injects a token. SIM, subscriber writes, crack, capture and upload require the explicitly exposed direct API. / 控制台网关仅有限路由且不代填令牌 |
+| Browser token / 浏览器令牌 | Kept only in current page memory; lost on reload; never in URL, `ui-config.json`, static assets or browser storage. / 仅驻留页面内存 |
+| Network exposure / 网络暴露 | Default console `18081`; direct API `8081` off unless explicitly enabled. Never expose either to the Internet. Use a trusted LAN, SSH tunnel or authenticated TLS proxy. / 默认仅控制台，禁止公网暴露 |
+| Transport / 传输 | The app serves HTTP; tokens and data are unencrypted. Use TLS or SSH tunneling on untrusted links. / 应用为 HTTP |
+| Host/Origin/TLS / 主机与 Origin | `ui_allowed_hosts` restricts console hostnames; `localhost`/literal IPs work by default. Origin checks are strict and do not trust `X-Forwarded-Proto`; an ordinary TLS-terminating proxy requires end-to-end validation. These reduce CSRF/DNS-rebinding risk but do not replace authentication or firewall rules. / Host/Origin 校验不替代鉴权 |
+| Container / 容器 | `privileged: true` and `/dev/bus/usb` support UHD, TUN, NAT and PC/SC. Do not co-locate untrusted workloads or share SDR/USB with another active radio process. / 特权与 USB 映射为硬件所需 |
+| RF and SIM / 射频与卡 | RF transmission is regulated; use only authorized frequencies, owned test SIMs/terminals and shielding when required. Fixed test credentials in examples are placeholders for lab use — never use them in production. / 射频受法规约束，仅用实验室自有设备 |
 
-部署deploy前请先阅读。
-Read before deploying.
+## Data and secret handling / 数据与密钥处理
 
-- 工具 API **无鉴权** — 仅在可信局域网暴露，绝不要直接暴露到公网。如需远程访问，请在前面加带鉴权的反向代理。 / The tool API has **no authentication** — expose it on a trusted LAN only, never directly to the internet. Put a reverse proxy with auth in front if remote access is needed.
-- `/start` 按设计运行特权射频 + iptables 操作；任何有 API 访问权限的人完全控制主机的射频与 NAT。 / `/start` runs privileged radio + iptables operations by design; anyone with API access fully controls the host's RF and NAT.
-- 射频发射受法规管制：仅在已许可或已授权的频点上发射，使用合适的天线与功率。非法发射作者不承担责任。 / RF transmission is regulated: only transmit on frequencies you are licensed or authorized to use, with suitable antennas and power. The authors accept no liability for unlawful transmission.
-- 这是防御/研究实验工具。不要用于你不拥有或未经明确许可的网络或设备。 / This is a defensive/research lab tool. Do not use it against networks or devices you do not own or have explicit permission to test.
+- Real tokens belong only in private YAML (`configs/app.yaml`), ignored `.env`
+  or server-private env; never in image build args, Git, URLs, Postman exports,
+  screenshots or issues. 真实令牌不进入镜像、Git、URL 或截图。
+- `user_db.csv` contains Ki/OPc; backups and `/data` archives must be private
+  (`0600`/restricted) and never uploaded. Captures and native logs contain
+  subscriber/traffic metadata.
+- The lab exposes no PSTN, IMS/VoLTE or real emergency calling. Do not attempt
+  to use it for emergency services.
+- Third-party components (srsRAN, UHD, pySIM, firmware, system packages) retain
+  their own terms; see [NOTICE.md](NOTICE.md) and
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This policy does not certify
+  their licensing, spectrum compliance or hardware safety.
+  第三方组件与固件条款见对应文档；本政策不构成许可或合规认证。

@@ -52,7 +52,7 @@ api_token: ""
 - 缺失、错误或重复 Authorization 返回 HTTP `401`、业务码 `40101`、`WWW-Authenticate: Bearer` 及标准 request ID；不进入业务处理。开放模式忽略鉴权头，后续参数验证仍正常执行。
 - 配置只在 API 启动时加载。修改文件或环境变量需要重启 API，不是热更新。指定的配置文件缺失、不可读或 YAML 无效会启动失败，避免拼错路径后意外开放访问。
 - 自动查找时也不会忽略文件探测错误；若完全找不到配置且环境 Token 为空则启动失败。要开放访问，请保留一个有效配置文件并将 `api_token` 留空或省略；非空环境 Token 仍支持无文件启动。
-- 默认查找顺序为 `/app/configs/app.yaml`、`configs/app.yaml`、`/data/app.yaml`；显式设置 `LTE_CONFIG` 可确定实际读取的路径。Docker 镜像中通常已有第一项，单独新增 `/data/app.yaml` 不会覆盖它；参见 [部署配置](DEPLOY.md#固定-token-配置文件--static-token-config-file)。
+- 默认查找顺序为 `/app/configs/app.yaml`、`configs/app.yaml`、`/data/app.yaml`；显式设置 `LTE_CONFIG` 可确定实际读取的路径。Docker 镜像中通常已有第一项，单独新增 `/data/app.yaml` 不会覆盖它；参见 [配置参考](CONFIGURATION.md)。
 - Token 属于共享管理凭据，不是 Google 登录、JWT、用户权限或传输加密。使用足够长的随机值且不含内部空白；限制配置文件读取权限，不提交秘密，跨不可信网络使用 HTTPS 或 SSH。日志与响应不输出 Token。
 
 Precedence: trimmed nonempty `LTE_API_TOKEN` overrides file `api_token`; otherwise the file value is used, with empty meaning anonymous access. Empty/whitespace environment values do not disable a file token. Clear both sources to disable authentication. All routes and methods, including health, downloads and unknown paths, are gated before dispatch. Only one Authorization header is accepted; query, cookie and body tokens are ignored. The Bearer scheme is case-insensitive; the token is case-sensitive. Missing, incorrect or duplicate authorization produces HTTP 401/code 40101 with a Bearer challenge and request ID. Anonymous mode skips authentication, not business validation.
