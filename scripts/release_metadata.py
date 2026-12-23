@@ -18,8 +18,8 @@ def validate(version, image, ref, sha, tag_sha=None):
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("full source commit SHA required")
     tag = "v" + version
-    if ref not in ("refs/heads/master", "refs/tags/" + tag):
-        raise ValueError("release must run on master or the exact VERSION tag")
+    if ref not in ("refs/heads/main", "refs/tags/" + tag):
+        raise ValueError("release must run on main or the exact VERSION tag")
     if tag_sha is not None and tag_sha != sha:
         raise ValueError("existing version tag points to another commit; never move it")
     return {"version": version, "tag": tag, "revision": sha, "image": image,
@@ -40,7 +40,7 @@ def main():
         raise ValueError("failed to inspect existing tag")
     tag_sha = git("rev-parse", tag_ref + "^{commit}") if probe.returncode == 0 else None
     data = validate(version, os.environ["DOCKERHUB_IMAGE"], os.environ["GITHUB_REF"], sha, tag_sha)
-    subprocess.run(["git", "merge-base", "--is-ancestor", sha, "refs/remotes/origin/master"], check=True)
+    subprocess.run(["git", "merge-base", "--is-ancestor", sha, "refs/remotes/origin/main"], check=True)
     if git("status", "--porcelain", "--untracked-files=no"):
         raise ValueError("tracked source must be clean")
     notes = Path("docs/releases") / (version + ".md")

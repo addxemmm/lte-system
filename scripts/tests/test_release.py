@@ -21,7 +21,7 @@ import release_publish as publish
 
 class ReleaseTests(unittest.TestCase):
     def valid(self, **kwargs):
-        args = dict(version="2.1", image="owner/lte-system", ref="refs/heads/master", sha="a" * 40)
+        args = dict(version="2.1", image="owner/lte-system", ref="refs/heads/main", sha="a" * 40)
         args.update(kwargs)
         return metadata.validate(**args)
 
@@ -34,7 +34,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_ref_image_and_existing_tag_fail_closed(self):
         self.valid(ref="refs/tags/v2.1", tag_sha="a" * 40)
-        for args in ({"ref": "refs/heads/evil"}, {"ref": "refs/tags/v2.2.0"},
+        for args in ({"ref": "refs/heads/master"}, {"ref": "refs/heads/evil"}, {"ref": "refs/tags/v2.2.0"},
                      {"image": "owner/repo:latest"}, {"image": "https://host/repo"},
                      {"image": "owner/repo\nKEY=value"}, {"image": "Owner/repo"},
                      {"tag_sha": "b" * 40}, {"sha": "1234"}):

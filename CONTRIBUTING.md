@@ -17,7 +17,7 @@ semantics and evidence-based RF validation matter most. 感谢参与改进。本
 
 ## Workflow / 工作流
 
-1. Branch from `master` (`folk/<topic>` is fine); one concern per pull request.
+1. Branch from `main` (`folk/<topic>` is fine); one concern per pull request.
 2. Make the smallest correct change; prefer the standard library and existing
    patterns; no new dependencies without justification.
 3. Keep code, tests and docs in lockstep / 代码、测试与文档同步：

@@ -17,7 +17,7 @@
 
 ## 3. 分叉试错 Folk Experiments
 
-- 高风险改动（conf 模板、写卡参数、kill 逻辑）先建 `folk/<name>` 分支试，验证通过才合回 `master`。 / For high-risk changes (conf templates, SIM-writing params, kill logic), try them on a `folk/<name>` branch first and merge back to `master` only after validation.
+- 高风险改动（conf 模板、写卡参数、kill 逻辑）先建 `folk/<name>` 分支试，验证通过才合回 `main`。 / For high-risk changes (conf templates, SIM-writing params, kill logic), try them on a `folk/<name>` branch first and merge back to `main` only after validation.
 - folk 分支只活一个 PR 周期，合后即删；禁止在 folk 分支上再分叉。 / folk branches live for one PR cycle only; delete after merge; forking again from a folk branch is forbidden.
 - 涉及射频/写卡的 folk 必须附服务器验证日志（`docker logs` + `curl` 输出）才能合。 / folk branches touching radio/RF or SIM writing must attach server validation logs (`docker logs` + `curl` output) before merging.
 

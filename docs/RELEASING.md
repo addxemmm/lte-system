@@ -14,9 +14,9 @@ The linked workflow is implemented; this document does not assert that any parti
 
 ## 四种操作 / Four modes
 
-GitHub → **Actions → release → Run workflow**，默认选择 `master`，mode 默认 `verify`。
+GitHub → **Actions → release → Run workflow**，默认选择 `main`，mode 默认 `verify`。
 
-Open Actions → release → Run workflow on master. The default mode is verify.
+Open Actions → release → Run workflow on main. The default mode is verify.
 
 | mode | 行为 / Behavior |
 |---|---|
@@ -27,21 +27,21 @@ Open Actions → release → Run workflow on master. The default mode is verify.
 
 CLI 示例（先确认 CLI 登录正确 GitHub 账号）/ CLI examples:
 
-以下 master 命令用于已准备好新版本、尚未发布的 commit。2.1 已发布；master 后补文档后仍为 2.1 时，版本身份检查会阻止从不同 commit 重发。核对已发布版本请使用原始 tag 的 `resume`。 / The master commands below apply to a prepared, unpublished version. Since 2.1 is published, later documentation commits retaining VERSION=2.1 are intentionally rejected as a different release source. Check an existing release using resume at its original tag.
+以下 main 命令用于已准备好新版本、尚未发布的 commit。2.1 已发布；main 后补文档后仍为 2.1 时，版本身份检查会阻止从不同 commit 重发。核对已发布版本请使用原始 tag 的 `resume`。 / The main commands below apply to a prepared, unpublished version. Since 2.1 is published, later documentation commits retaining VERSION=2.1 are intentionally rejected as a different release source. Check an existing release using resume at its original tag.
 
 ```bash
-gh workflow run release.yml --repo addxemmm/lte-system --ref master -f mode=verify
-gh workflow run release.yml --repo addxemmm/lte-system --ref master -f mode=build
+gh workflow run release.yml --repo addxemmm/lte-system --ref main -f mode=verify
+gh workflow run release.yml --repo addxemmm/lte-system --ref main -f mode=build
 # This publishes a PUBLIC Docker image and creates a GitHub Release.
-gh workflow run release.yml --repo addxemmm/lte-system --ref master -f mode=publish
+gh workflow run release.yml --repo addxemmm/lte-system --ref main -f mode=publish
 gh run list --repo addxemmm/lte-system --workflow release.yml
 # Verify legacy 2.1 after its SHA alias migration (read-only by default):
-gh workflow run cleanup-legacy-21-tag.yml --repo addxemmm/lte-system --ref master -f delete_alias=false
+gh workflow run cleanup-legacy-21-tag.yml --repo addxemmm/lte-system --ref main -f delete_alias=false
 ```
 
-普通 master push 只运行 `ci.yml`。推送符合版本规则的 `v*` tag 会自动运行 publish；请将创建版本 tag 视为公开镜像发布操作。所有 release 执行串行，不取消正在上传的任务。
+普通 main push 只运行 `ci.yml`。推送符合版本规则的 `v*` tag 会自动运行 publish；请将创建版本 tag 视为公开镜像发布操作。所有 release 执行串行，不取消正在上传的任务。
 
-Ordinary master pushes run CI only. Pushing a valid v-prefixed version tag automatically runs publish: creating that tag is a public-publication action. Release runs serialize and do not cancel in-flight uploads.
+Ordinary main pushes run CI only. Pushing a valid v-prefixed version tag automatically runs publish: creating that tag is a public-publication action. Release runs serialize and do not cancel in-flight uploads.
 
 ## 版本迭代 / Version iteration
 
@@ -52,8 +52,8 @@ VERSION is embedded into the Go binary. Git tags are v + VERSION; Docker Hub rec
 每次迭代 / Each iteration:
 1. 修改 VERSION，并新增 `docs/releases/<VERSION>.md`（含 `## 中文` 和 `## English`），更新 CHANGELOG。
    Update VERSION, bilingual version notes and CHANGELOG.
-2. 测试、审查并提交到 master。Compose 本地构建设置 `LTE_VERSION` 与 `LTE_IMAGE`；直接 docker build 显式传 `OCI_VERSION`、`OCI_REVISION`，值必须与 VERSION 匹配。旧 2.1 默认值保留兼容，未来版本遗漏参数会构建失败而非错误标记。
-   Review/test/commit to master. For local Compose builds set LTE_VERSION/LTE_IMAGE; pass matching OCI_VERSION/OCI_REVISION for direct builds. The historical 2.1 defaults remain compatible; a future mismatch fails rather than mislabels.
+2. 测试、审查并提交到 main。Compose 本地构建设置 `LTE_VERSION` 与 `LTE_IMAGE`；直接 docker build 显式传 `OCI_VERSION`、`OCI_REVISION`，值必须与 VERSION 匹配。旧 2.1 默认值保留兼容，未来版本遗漏参数会构建失败而非错误标记。
+   Review/test/commit to main. For local Compose builds set LTE_VERSION/LTE_IMAGE; pass matching OCI_VERSION/OCI_REVISION for direct builds. The historical 2.1 defaults remain compatible; a future mismatch fails rather than mislabels.
 3. 首先手动 verify/build，确认后 publish；或推送准确 commit 上的版本 tag。tag 已存在时不移动。
    Verify/build first, then publish or push the exact version tag. Never move an existing tag.
 4. 检查 Actions、Hub Tags、GitHub Release 与附件；部署另行确认。
@@ -61,8 +61,8 @@ VERSION is embedded into the Go binary. Git tags are v + VERSION; Docker Hub rec
 
 ## 实际门禁 / Implemented gates
 
-- **源码**：只允许 master 或与 VERSION 完全匹配的版本 tag；解析完整 SHA，必须在已获取 master 历史中，已存在 tag 必须指向同一 SHA。源工作区干净；发行说明必须双语。
-  **Source:** exact reviewed commit, master ancestry, matching version/tag and bilingual notes.
+- **源码**：只允许 main 或与 VERSION 完全匹配的版本 tag；解析完整 SHA，必须在已获取 main 历史中，已存在 tag 必须指向同一 SHA。源工作区干净；发行说明必须双语。
+  **Source:** exact reviewed commit, main ancestry, matching version/tag and bilingual notes.
 - **凭据隔离**：verify/build/publish 三个 job。build 无 Hub Secrets，只有 publish 获得 contents:write（下载本次产物另需 actions:read）。固定官方 Actions commit SHA，checkout 不持久保存凭据；禁止凭据请求重定向。
   **Isolation:** separate jobs; no registry secrets in build; scoped publication permissions; pinned actions and no persisted checkout credentials.
 - **完整构建**：GitHub 隔离 Linux runner，完整 Dockerfile，不使用服务器旧镜像增量升级。Go/vet/race、Python/JS、shell、FPGA 哈希，以及 Dockerfile 七项 CTest 全部作为门禁。当前仅 linux/amd64。
@@ -78,17 +78,17 @@ VERSION is embedded into the Go binary. Git tags are v + VERSION; Docker Hub rec
 
 ## 失败恢复 / Failure recovery
 
-构建/测试失败：没有镜像发布，修复后重新运行。已出现 Hub 版本标签：不要再次 publish 覆盖，选择 `resume`，执行分支选原版本 tag；若尚无 tag，则 master 必须仍为原 commit。恢复要求原构建附件完整、校验和覆盖完整、版本 digest 与记录一致、OCI 与版本/commit 匹配，且远端 image ID 等于原 smoke 结果。已有完整 Release 只核对，不修改。历史证据中的 `source_tag` 只保留为旧记录，新发布不生成该字段或别名。
+构建/测试失败：没有镜像发布，修复后重新运行。已出现 Hub 版本标签：不要再次 publish 覆盖，选择 `resume`，执行分支选原版本 tag；若尚无 tag，则 main 必须仍为原 commit。恢复要求原构建附件完整、校验和覆盖完整、版本 digest 与记录一致、OCI 与版本/commit 匹配，且远端 image ID 等于原 smoke 结果。已有完整 Release 只核对，不修改。历史证据中的 `source_tag` 只保留为旧记录，新发布不生成该字段或别名。
 
 Before-upload build/test failures can be fixed and retried. If a registry version tag exists, use resume at the original tag/commit instead of overwriting. Resume requires original evidence/checksums, a consistent version digest, matching OCI labels and the exact tested image ID. A completed matching Release is checked without mutation. Legacy source_tag metadata is historical only; new publication creates neither that field nor an alias.
 
 ### 2.1 历史标签迁移 / Legacy 2.1 tag migration
 
-`v2.1` 中的旧脚本仍要求两个标签，不移动 Git tag 或覆盖已发布镜像来更新它。删除 SHA 别名后，旧 `v2.1` 的 `resume` 会拒绝缺失的别名；请用 master 的 `cleanup-legacy-21-tag` 工作流只读核对这个已完成版本。该工作流默认 `delete_alias=false`，只允许核对固定的 2.1 Release、commit 和 digest；显式 true 时仅删除准确的旧 SHA 别名，保留 2.1，不删除共享 manifest。若 Token 缺少 Delete 权限，操作会失败，需在 Hub 手动删除该别名或另行配置有删除权限的凭据；不要删除整个镜像。未来版本使用新版单标签 resume。
+`v2.1` 中的旧脚本仍要求两个标签，不移动 Git tag 或覆盖已发布镜像来更新它。删除 SHA 别名后，旧 `v2.1` 的 `resume` 会拒绝缺失的别名；请用 main 的 `cleanup-legacy-21-tag` 工作流只读核对这个已完成版本。该工作流默认 `delete_alias=false`，只允许核对固定的 2.1 Release、commit 和 digest；显式 true 时仅删除准确的旧 SHA 别名，保留 2.1，不删除共享 manifest。若 Token 缺少 Delete 权限，操作会失败，需在 Hub 手动删除该别名或另行配置有删除权限的凭据；不要删除整个镜像。未来版本使用新版单标签 resume。
 
-The immutable v2.1 source still contains the old two-tag workflow. After alias removal its old resume rejects the missing alias; use the master cleanup-legacy-21-tag workflow's default read-only verification for this completed release. It pins the original release/commit/digest; explicit delete_alias=true removes only that exact alias, never the retained version tag or shared manifest. A token without Delete permission causes the operation to fail; remove the alias in Hub or separately provision suitable credentials. Future releases use the updated single-tag resume.
+The immutable v2.1 source still contains the old two-tag workflow. After alias removal its old resume rejects the missing alias; use the main cleanup-legacy-21-tag workflow's default read-only verification for this completed release. It pins the original release/commit/digest; explicit delete_alias=true removes only that exact alias, never the retained version tag or shared manifest. A token without Delete permission causes the operation to fail; remove the alias in Hub or separately provision suitable credentials. Future releases use the updated single-tag resume.
 
-若证据包已上传但首个镜像 push 尚未完成，resume 会从原构建 run 下载同一 tested-image 归档，校验后继续；该传递归档仅保留三天，过期后需人工恢复原产物，不重新构建覆盖。只有部分附件、缺失原始证据或 digest 冲突时，会停止并要求人工核对，不通过删除/覆盖版本来掩盖失败。发布完成前 Release 保持 draft。同一 repo 的工作流并发锁不约束外部手工 docker push；应限制外部写入并保护 master/版本 tag，不宣称这些 GitHub/Hub 账户规则已自动配置。
+若证据包已上传但首个镜像 push 尚未完成，resume 会从原构建 run 下载同一 tested-image 归档，校验后继续；该传递归档仅保留三天，过期后需人工恢复原产物，不重新构建覆盖。只有部分附件、缺失原始证据或 digest 冲突时，会停止并要求人工核对，不通过删除/覆盖版本来掩盖失败。发布完成前 Release 保持 draft。同一 repo 的工作流并发锁不约束外部手工 docker push；应限制外部写入并保护 main/版本 tag，不宣称这些 GitHub/Hub 账户规则已自动配置。
 
 If evidence exists but no image was pushed, resume downloads and verifies the original run’s tested-image artifact (three-day retention); if expired, restore the original artifact manually rather than rebuilding under the same version. Incomplete evidence or conflicting digests require manual reconciliation, not destructive replacement. Workflow serialization does not prevent external manual pushes; restrict other writers and protect branches/tags separately. Account protection rules are not automatically installed.
 
